@@ -1,0 +1,8 @@
+body {
+    font-family: sans-serif;
+}
+
+header {
+    border-bottom: 1px solid black;
+    display: block;
+}
