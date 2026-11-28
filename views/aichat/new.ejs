@@ -4,12 +4,19 @@
         <link rel="stylesheet" href="/styles.css"/>
     </head>
     <body>
-        <header>
+        <!-- <header>
             <p><h1>Legacy Web Toolbox - AI Chat</h1><a href="/">Back to home</a></p>
-        </header>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/aiheading') %>
+        <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
+            <a href="/aichat"><img src="/icons/cross.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Cancel</a>
+            &nbsp;&nbsp;
+            <a href="/aichat/new" onclick="document.getElementById('new-chat-form').submit(); return false;"><img src="/icons/check.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Create a new thread</a>
+        </div>
         <h2>Create New AI Chat</h2>
         <p>Enter the name of your new chat</p>
-        <form action="/aichat/new" method="post">
+        <form id="new-chat-form" action="/aichat/new" method="post">
             <input placeholder="Thread Name" name="name" />
             <input type="submit" />
         </form>

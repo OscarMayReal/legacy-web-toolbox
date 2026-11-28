@@ -5,11 +5,15 @@
         <meta http-equiv="refresh" content="5" >
     </head>
     <body>
-        <header>
+        <!-- <header>
             <p><h1>Legacy Web Toolbox - AI Chat</h1><a href="/">Back to home</a></p>
-        </header>
-        <h2>AI Chat</h2>
-        <a href="/aichat/new">Create a new thread</a>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/aiheading') %>
+        <!-- <h2>AI Chat</h2> -->
+        <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
+            <a href="/aichat/new"><img src="/icons/check.png" style="float: left; border-width: 0px; height: 20px;">Create a new thread</a>
+        </div>
         <p>You currently have <%= chatlist.length %> Chat(s)</p>
         <ul>
             <% chatlist.forEach(item => { %>

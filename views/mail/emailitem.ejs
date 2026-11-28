@@ -5,19 +5,26 @@
         <!-- <meta http-equiv="refresh" content="5" > -->
     </head>
     <body>
-        <header>
+        <!-- <header>
             <p><h1>Legacy Web Toolbox - Mail</h1><a href="/">Back to home</a></p>
-        </header>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/mailheading') %>
         <table>
             <tbody>
                 <tr>
                     <td class="sidebar">
                         <h2>Actions</h2>
                         <ul>
-                            <li><a href="/mail">Back</a></li>
+                            <li><a href="<%= folderId === 'inbox' ? '/mail' : `/mail/${folderId}` %>">Back</a></li>
                             <li><a>Reply</a></li>
                             <li><a>Forward</a></li>
                             <li><a>Move</a></li>
+                            <% if (folderId !== "archive") { %>
+                                <li><a href="/mail/<%= folderId %>/<%= message.uid %>/archive">Archive</a></li>
+                            <% } else { %>
+                                <li><a href="/mail/archive/<%= message.uid %>/unarchive">Unarchive</a></li>
+                            <% } %>
                             <li><a>Delete</a></li>
                         </ul>
                     </td>

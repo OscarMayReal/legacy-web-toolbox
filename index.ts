@@ -1,11 +1,13 @@
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import express from "express";
+import ejs from "ejs";
 import fs from "node:fs"
+import path from "node:path";
 import "dotenv/config"
 import { ImapFlow } from "imapflow";
 
-const client = new ImapFlow({
+const createMailClient = () => new ImapFlow({
     host: process.env.MAIL_HOST,
     port: parseInt(process.env.MAIL_PORT || "993"),
     secure: process.env.MAIL_SECURE == "false" ? false : true,
@@ -13,16 +15,54 @@ const client = new ImapFlow({
         user: process.env.MAIL_USER,
         pass: process.env.MAIL_PASS
     }
-})
+});
 
-await client.connect();
+let client = createMailClient();
+let connecting: Promise<void> | undefined;
+
+const ensureMailConnection = async () => {
+    if (client.usable) return;
+
+    if (!connecting) {
+        const nextClient = createMailClient();
+        client = nextClient;
+        connecting = nextClient.connect()
+            .then(() => undefined)
+            .catch((error) => {
+                if (client === nextClient) client = createMailClient();
+                throw error;
+            })
+            .finally(() => {
+                connecting = undefined;
+            });
+    }
+
+    await connecting;
+};
+
+const findArchiveMailbox = (mailboxes: Awaited<ReturnType<typeof client.list>>) =>
+    mailboxes.find((box) => box.specialUse?.toLowerCase() === "\\archive")
+    ?? mailboxes.find((box) => box.path.toLowerCase().split(/[/.]/).at(-1) === "archive");
 
 const app = express();
 const port = 3001;
 
 app.set("view engine", "ejs");
+app.set("views", path.resolve("views"));
+app.engine("ejs", (filePath, options, callback) => {
+    ejs.renderFile(filePath, options, { root: path.resolve("views") }, callback);
+});
 
 app.use(express.static("public"));
+
+app.use("/mail", async (req, res, next) => {
+    try {
+        await ensureMailConnection();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 
 app.get("/", (req, res) => {
   res.render("index");
@@ -80,14 +120,44 @@ app.get("/mail/sent", async (req, res) => {
     })
 })
 
+app.get("/mail/archive", async (req, res) => {
+    const mailboxes = await client.list();
+    const archiveMailbox = findArchiveMailbox(mailboxes);
+    if (!archiveMailbox) {
+        return res.status(404).send("<h1>Archive folder not found</h1>");
+    }
+
+    const lock = await client.getMailboxLock(archiveMailbox.path);
+    const messages = [];
+    try {
+        for await (const message of client.fetch("1:*", { envelope: true, uid: true, internalDate: true })) {
+            messages.push(message);
+        }
+        messages.sort((a, b) => b.internalDate.getTime() - a.internalDate.getTime());
+    } finally {
+        lock.release();
+    }
+    res.render("mail/index", {
+        messages,
+        foldername: "Archive",
+        folderId: "archive"
+    });
+})
+
 app.get("/mail/:folder/:uid", async (req, res) => {
-    if (!["inbox", "sent"].includes(req.params.folder) || !/^\d+$/.test(req.params.uid)) {
+    if (!["inbox", "sent", "archive"].includes(req.params.folder) || !/^\d+$/.test(req.params.uid)) {
         return res.status(404).send("<h1>404 Not found</h1>");
     }
 
+    const mailboxes = req.params.folder === "inbox" ? [] : await client.list();
     const mailboxPath = req.params.folder === "inbox"
         ? "INBOX"
-        : (await client.list()).find((box) => box.specialUse === "\\Sent")?.path ?? "Sent";
+        : req.params.folder === "sent"
+            ? mailboxes.find((box) => box.specialUse === "\\Sent")?.path ?? "Sent"
+            : findArchiveMailbox(mailboxes)?.path;
+    if (!mailboxPath) {
+        return res.status(404).send("<h1>Archive folder not found</h1>");
+    }
     const lock = await client.getMailboxLock(mailboxPath);
     try {
         const messages = [];
@@ -133,7 +203,7 @@ app.get("/mail/:folder/:uid", async (req, res) => {
                 }
             }
         }
-        return res.render("mail/emailitem", { mail: messages[0].envelope, message: messages[0], body });
+        return res.render("mail/emailitem", { mail: messages[0].envelope, message: messages[0], body, folderId: req.params.folder });
     } finally {
         lock.release();
     }
@@ -153,6 +223,54 @@ app.get("/aichat/thread/:threadname/index", (req, res) => {
 })
 
 app.use(express.urlencoded({ extended: true }));
+
+app.get("/mail/:folder/:uid/archive", async (req, res) => {
+    const { folder, uid } = req.params;
+    if (!["inbox", "sent", "archive"].includes(folder) || !/^\d+$/.test(uid)) {
+        return res.status(404).send("<h1>404 Not found</h1>");
+    }
+
+    const mailboxes = await client.list();
+    const archiveMailbox = findArchiveMailbox(mailboxes);
+    if (!archiveMailbox) {
+        return res.status(404).send("<h1>Archive folder not found</h1>");
+    }
+    if (folder === "archive") {
+        return res.redirect("/mail/archive");
+    }
+
+    const sourceMailbox = folder === "inbox"
+        ? "INBOX"
+        : mailboxes.find((box) => box.specialUse === "\\Sent")?.path ?? "Sent";
+    const lock = await client.getMailboxLock(sourceMailbox);
+    try {
+        await client.messageMove(uid, archiveMailbox.path, { uid: true });
+    } finally {
+        lock.release();
+    }
+    res.redirect(folder === "inbox" ? "/mail" : `/mail/${folder}`);
+});
+
+app.get("/mail/:folder/:uid/unarchive", async (req, res) => {
+    const { folder, uid } = req.params;
+    if (folder !== "archive" || !/^\d+$/.test(uid)) {
+        return res.status(404).send("<h1>404 Not found</h1>");
+    }
+
+    const mailboxes = await client.list();
+    const archiveMailbox = findArchiveMailbox(mailboxes);
+    if (!archiveMailbox) {
+        return res.status(404).send("<h1>Archive folder not found</h1>");
+    }
+
+    const lock = await client.getMailboxLock(archiveMailbox.path);
+    try {
+        await client.messageMove(uid, "INBOX", { uid: true });
+    } finally {
+        lock.release();
+    }
+    res.redirect("/mail/archive");
+});
 
 app.post("/aichat/new", (req, res) => {
     const newFile = fs.writeFileSync("data/aichat/threads/" + req.body.name.replaceAll(" ", "-") + ".json", JSON.stringify({

@@ -4,9 +4,11 @@
         <link rel="stylesheet" href="/styles.css"/>
     </head>
     <body>
-        <header>
+        <!-- <header>
             <p><h1>Legacy Web Toolbox - AI Chat</h1><a href="/">Back to home</a></p>
-        </header>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/aiheading') %>
         <h2>AI Chat - <%= threadName %> </h2>
         <p>Send a message to the AI (note: the page may take a long time to load, this is because it is waiting for the AI to generate)</p>
         <form action="/aichat/thread/<%= threadName %>/submit" method="post">

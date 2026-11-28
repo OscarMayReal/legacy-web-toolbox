@@ -5,9 +5,16 @@
         <meta http-equiv="refresh" content="5" >
     </head>
     <body>
-        <header>
+        <!-- <header>
             <p><h1>Legacy Web Toolbox - Mail</h1><a href="/">Back to home</a></p>
-        </header>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/mailheading') %>
+        <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
+            <a href="/mail/compose"><img src="/icons/new-mail.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Compose</a>
+            <!-- &nbsp;&nbsp;
+            <a href="/aichat/new" onclick="document.getElementById('new-chat-form').submit(); return false;"><img src="/icons/check.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Create a new thread</a> -->
+        </div>
         <table>
             <tbody>
                 <tr>
@@ -16,6 +23,7 @@
                         <ul>
                             <li><a href="/mail">Inbox</a></li>
                             <li><a href="/mail/sent">Sent</a></li>
+                            <li><a href="/mail/archive">Archive</a></li>
                         </ul>
                     </td>
                     <td class="main">

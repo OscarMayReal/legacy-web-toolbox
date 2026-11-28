@@ -11,6 +11,10 @@ table, th, td {
   border: 1px solid black;
 }
 
+table.mainheader, th.mainheader, td.mainheader {
+  border: 0px solid black;
+}
+
 td.sidebar {
     width: 150px;
     vertical-align: top;
@@ -34,4 +38,33 @@ table.mailtable th {
 pre.email-body {
     white-space: pre-wrap;
     word-wrap: break-word;
+}
+
+
+.alignleft {
+    text-align: left;
+}
+
+.alignright {
+    text-align: right;
+}
+
+table.mainheader {
+    background-color: blue;
+    color: white;
+}
+
+a.headerlink, a.headerlink:active, a.headerlink:visited {
+    color: white;
+}
+
+div.appheading {
+    /* background-color: gray; */
+    padding: 10px;
+    /* color: white; */
+    background-color: #c4ccd0;
+}
+
+h2.appheading {
+    margin: 0px;
 }
