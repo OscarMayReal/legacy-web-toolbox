@@ -3,6 +3,19 @@ import { generateText } from "ai";
 import express from "express";
 import fs from "node:fs"
 import "dotenv/config"
+import { ImapFlow } from "imapflow";
+
+const client = new ImapFlow({
+    host: process.env.MAIL_HOST,
+    port: parseInt(process.env.MAIL_PORT || "993"),
+    secure: process.env.MAIL_SECURE == "false" ? false : true,
+    auth: {
+        user: process.env.MAIL_USER,
+        pass: process.env.MAIL_PASS
+    }
+})
+
+await client.connect();
 
 const app = express();
 const port = 3001;
@@ -29,6 +42,21 @@ app.get("/aichat", (req, res) => {
 
 app.get("/aichat/new", (req, res) => {
     res.render("aichat/new")
+})
+
+app.get("/mail", async (req, res) => {
+    let lock = await client.getMailboxLock('INBOX');
+    const messages = []
+    try {
+        for await (let message of client.fetch('1:*', { envelope: true })) {
+            messages.push(message)
+        }
+    } finally {
+        lock.release();
+    }
+    res.render("mail/index", {
+        messages
+    })
 })
 
 app.get("/aichat/thread/:threadname/index", (req, res) => {

@@ -6,3 +6,20 @@ header {
     border-bottom: 1px solid black;
     display: block;
 }
+
+table, th, td {
+  border: 1px solid black;
+}
+
+td.sidebar {
+    width: 150px;
+    vertical-align: top;
+}
+
+td.main {
+    width: 500px;
+}
+
+table.mailtable {
+    width: 500px;
+}

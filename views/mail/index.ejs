@@ -1,0 +1,42 @@
+<html>
+    <head>
+        <title>Legacy Web Toolbox</title>
+        <link rel="stylesheet" href="/styles.css"/>
+        <meta http-equiv="refresh" content="5" >
+    </head>
+    <body>
+        <header>
+            <p><h1>Legacy Web Toolbox - Mail</h1><a href="/">Back to home</a></p>
+        </header>
+        <table>
+            <tbody>
+                <tr>
+                    <td class="sidebar">
+                        <h2>Folders</h2>
+                        <ul>
+                            <li>Inbox</li>
+                            <li>Sent</li>
+                        </ul>
+                    </td>
+                    <td class="main">
+                        <h2>Inbox</h2>
+                        <table class="mailtable">
+                            <thead>
+                                <tr>
+                                    <th>From</th>
+                                    <th>Subject</th>
+                                </tr>
+                                <% messages.map(item => { %>
+                                    <tr>
+                                        <th><%= item.envelope.from?.[0]?.address %></th>
+                                        <th><%= item.envelope.subject %></th>
+                                    </tr>
+                                <% }) %>
+                            </thead>
+                        </table>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+</html>
