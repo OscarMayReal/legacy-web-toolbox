@@ -1,0 +1,23 @@
+<html>
+    <head>
+        <title>Legacy Web Toolbox - AI Chat</title>
+        <link rel="stylesheet" href="/styles.css"/>
+    </head>
+    <body>
+        <header>
+            <p><h1>Legacy Web Toolbox - AI Chat</h1><a href="/">Back to home</a></p>
+        </header>
+        <h2>AI Chat - <%= threadName %> </h2>
+        <p>Send a message to the AI (note: the page may take a long time to load, this is because it is waiting for the AI to generate)</p>
+        <form action="/aichat/thread/<%= threadName %>/submit" method="post">
+            <input placeholder="Message" name="message" />
+            <input type="submit" />
+        </form>
+        <hr/>
+        <ul>
+            <% threadJSON.messages.map(item => { %>
+                <li><b><%= item.role %>: </b><%= item.content %></li>
+            <% }) %>
+        </ul>
+    </body>
+</html>
