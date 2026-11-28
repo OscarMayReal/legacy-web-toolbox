@@ -1,0 +1,33 @@
+<html>
+    <head>
+        <title>Legacy Web Toolbox</title>
+        <link rel="stylesheet" href="/styles.css"/>
+        <!-- <meta http-equiv="refresh" content="5" > -->
+    </head>
+    <body>
+        <header>
+            <p><h1>Legacy Web Toolbox - Mail</h1><a href="/">Back to home</a></p>
+        </header>
+        <table>
+            <tbody>
+                <tr>
+                    <td class="sidebar">
+                        <h2>Actions</h2>
+                        <ul>
+                            <li><a href="/mail">Back</a></li>
+                            <li><a>Reply</a></li>
+                            <li><a>Forward</a></li>
+                            <li><a>Move</a></li>
+                            <li><a>Delete</a></li>
+                        </ul>
+                    </td>
+                    <td class="main">
+                        <h2><%= mail.subject %></h2>
+                        <h3>from: <%= mail.from?.[0]?.name ?? mail.from?.[0]?.address ?? "Unknown sender" %> (<%= mail.from?.[0]?.address ?? "unknown" %>)</h3>
+                        <pre class="email-body"><%= body %></pre>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </body>
+</html>

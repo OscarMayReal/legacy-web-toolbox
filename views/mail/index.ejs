@@ -14,12 +14,12 @@
                     <td class="sidebar">
                         <h2>Folders</h2>
                         <ul>
-                            <li>Inbox</li>
-                            <li>Sent</li>
+                            <li><a href="/mail">Inbox</a></li>
+                            <li><a href="/mail/sent">Sent</a></li>
                         </ul>
                     </td>
                     <td class="main">
-                        <h2>Inbox</h2>
+                        <h2><%= foldername %></h2>
                         <table class="mailtable">
                             <thead>
                                 <tr>
@@ -28,8 +28,8 @@
                                 </tr>
                                 <% messages.map(item => { %>
                                     <tr>
-                                        <th><%= item.envelope.from?.[0]?.address %></th>
-                                        <th><%= item.envelope.subject %></th>
+                                        <th><a href="/mail/<%= folderId %>/<%= item.uid %>"><%= item.envelope.from?.[0]?.address %></a></th>
+                                        <th><a href="/mail/<%= folderId %>/<%= item.uid %>"><%= item.envelope.subject %></a></th>
                                     </tr>
                                 <% }) %>
                             </thead>

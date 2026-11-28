@@ -17,9 +17,21 @@ td.sidebar {
 }
 
 td.main {
-    width: 500px;
+    width: 600px;
+    max-width: 600px;
 }
 
 table.mailtable {
-    width: 500px;
+    width: 600px;
+    max-width: 600px;
+    table-layout: fixed;
+}
+
+table.mailtable th {
+    word-wrap: break-word;
+}
+
+pre.email-body {
+    white-space: pre-wrap;
+    word-wrap: break-word;
 }
