@@ -13,7 +13,7 @@
         <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
             <a href="/notes"><img src="/icons/cross.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Cancel</a>
             &nbsp;&nbsp;
-            <a href="/notes/note/<%= encodeURIComponent(noteName) %>/save" onclick="document.getElementById('note-form').submit(); return false;"><img src="/icons/check.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Save</a>
+            <button class="toolbar-button" type="submit" form="note-form"><img src="/icons/check.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Save</button>
         </div>
         <h2><%= noteName %></h2>
         <form id="note-form" action="/notes/note/<%= encodeURIComponent(noteName) %>/save" method="post">

@@ -34,7 +34,17 @@ let client = createMailClient();
 let connecting: Promise<void> | undefined;
 
 const ensureMailConnection = async () => {
-    if (client.usable) return;
+    // A TCP connection can look usable after the mail server has silently
+    // dropped an idle session. Check it with a cheap IMAP command before
+    // letting a request use it.
+    if (client.usable) {
+        try {
+            await client.noop();
+            return;
+        } catch {
+            client.close();
+        }
+    }
 
     if (!connecting) {
         const nextClient = createMailClient();

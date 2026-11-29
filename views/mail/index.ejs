@@ -12,22 +12,20 @@
         <%- include('/components/mailheading') %>
         <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
             <a href="/mail/compose"><img src="/icons/new-mail.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Compose</a>
-            <!-- &nbsp;&nbsp;
-            <a href="/aichat/new" onclick="document.getElementById('new-chat-form').submit(); return false;"><img src="/icons/check.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Create a new thread</a> -->
         </div>
         <table>
             <tbody>
                 <tr>
-                    <td class="sidebar">
-                        <h2>Folders</h2>
-                        <ul>
-                            <li><a href="/mail">Inbox</a></li>
-                            <li><a href="/mail/sent">Sent</a></li>
-                            <li><a href="/mail/archive">Archive</a></li>
-                        </ul>
+                    <td class="sidebar mailsidebar">
+                        <h3>Folders</h3>
+                        <p>
+                            <a href="/mail">Inbox</a><br>
+                            <a href="/mail/sent">Sent</a><br>
+                            <a href="/mail/archive">Archive</a><br>
+                        </p>
                     </td>
-                    <td class="main">
-                        <h2><%= foldername %></h2>
+                    <td class="main mailmain">
+                        <h3><%= foldername %></h3>
                         <table class="mailtable">
                             <thead>
                                 <tr>

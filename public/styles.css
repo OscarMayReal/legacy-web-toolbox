@@ -87,13 +87,60 @@ button.text-button:focus-visible {
     outline-offset: 2px;
 }
 
+button.toolbar-button {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: #00e;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
+    vertical-align: middle;
+}
+
+button.toolbar-button:visited {
+    color: #551a8b;
+}
+
+button.toolbar-button:hover {
+    color: #f00;
+}
+
 form.mail-action-form {
-    display: inline;
+    display: block;
     margin: 0;
 }
 
 form.mail-action-form select {
-    max-width: 90px;
+    max-width: 110px;
+}
+
+.mail-actions {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.mail-actions li {
+    margin: 0;
+    padding: 4px 0;
+}
+
+.mail-actions form:has(select) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mail-actions form:last-child {
+    margin: 0;
+}
+
+.mail-actions li.mail-action-delete {
+    border-top: 1px solid #555;
+    margin-top: 5px;
+    padding-top: 8px;
 }
 
 
@@ -123,4 +170,18 @@ div.appheading {
 
 h2.appheading {
     margin: 0px;
+}
+
+.mailsidebar {
+    background-color: gray;
+    color: white;
+    padding: 10px;
+}
+
+body {
+    margin: 0px;
+}
+
+.mailmain {
+    padding: 10px;
 }
