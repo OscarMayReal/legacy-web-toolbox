@@ -6,6 +6,7 @@ import fs from "node:fs"
 import path from "node:path";
 import "dotenv/config"
 import { ImapFlow } from "imapflow";
+import nodemailer from "nodemailer";
 
 const createMailClient = () => new ImapFlow({
     host: process.env.MAIL_HOST,
@@ -15,6 +16,16 @@ const createMailClient = () => new ImapFlow({
         user: process.env.MAIL_USER,
         pass: process.env.MAIL_PASS
     }
+});
+
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: 587,
+  secure: false,
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+  },
 });
 
 let client = createMailClient();
@@ -82,6 +93,10 @@ app.get("/aichat", (req, res) => {
 
 app.get("/aichat/new", (req, res) => {
     res.render("aichat/new")
+})
+
+app.get("/mail/compose", (req, res) => {
+    res.render("mail/compose")
 })
 
 app.get("/mail", async (req, res) => {
@@ -294,6 +309,16 @@ app.post("/aichat/thread/:threadname/submit", async (req, res) => {
         fs.writeFileSync("data/aichat/threads/" + req.params.threadname + ".json", JSON.stringify(threadJSON))
         return res.redirect("/aichat/thread/" + req.params.threadname  + "/index")
     }
+})
+
+app.post("/mail/send", async (req, res) => {
+    const info = await transporter.sendMail({
+        from: process.env.SMTP_USER,
+        subject: req.body.subject,
+        to: [req.body.to],
+        text: req.body.content
+    });
+    res.redirect("/mail")
 })
 
 app.listen(port, () => {
