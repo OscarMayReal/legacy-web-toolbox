@@ -115,6 +115,24 @@ app.get("/aichat/new", (req, res) => {
     res.render("aichat/new")
 })
 
+
+app.get("/notes", (req, res) => {
+    if (!fs.existsSync("data/notes/files")) {
+        fs.mkdirSync("data/notes/files", {
+            recursive: true
+        })
+    } 
+    const notelist = fs.readdirSync("data/notes/files")
+    res.render("notes/index", {
+        notelist
+    })
+})
+
+app.get("/notes/new", (req, res) => {
+    res.render("notes/new")
+})
+
+
 app.get("/wikipedia", (req, res) => {
     res.render("wikipedia/index")
 })
@@ -264,6 +282,18 @@ app.get("/aichat/thread/:threadname/index", (req, res) => {
     }
 })
 
+app.get("/notes/note/:notename/index", (req, res) => {
+    if (!fs.existsSync("data/notes/files/" + req.params.notename + ".txt")) {
+        return res.status(404).send("<h1>404 Not found</h1>")
+    } else {
+        const content = fs.readFileSync("data/notes/files/" + req.params.notename + ".txt", "utf-8")
+        res.render("notes/noteindex", {
+            noteName: req.params.notename,
+            content
+        })
+    }
+})
+
 app.use(express.urlencoded({ extended: true }));
 
 app.get("/mail/:folder/:uid/archive", async (req, res) => {
@@ -381,6 +411,21 @@ app.post("/aichat/new", (req, res) => {
         messages: []
     }))
     res.redirect("/aichat/thread/" + req.body.name.replaceAll(" ", "-") + "/index")
+})
+
+app.post("/notes/new", (req, res) => {
+    const newFile = fs.writeFileSync("data/notes/files/" + req.body.name.replaceAll(" ", "-") + ".txt", "")
+    res.redirect("/notes/note/" + req.body.name.replaceAll(" ", "-") + "/index")
+})
+
+app.post("/notes/note/:notename/save", (req, res) => {
+    const notePath = "data/notes/files/" + req.params.notename + ".txt";
+    if (!fs.existsSync(notePath)) {
+        return res.status(404).send("<h1>404 Not found</h1>");
+    }
+
+    fs.writeFileSync(notePath, req.body.content ?? "", "utf-8");
+    return res.redirect("/notes/note/" + req.params.notename + "/index");
 })
 
 app.post("/aichat/thread/:threadname/submit", async (req, res) => {

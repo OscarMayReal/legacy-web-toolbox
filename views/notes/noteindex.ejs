@@ -1,0 +1,23 @@
+<html>
+    <head>
+        <title>Legacy Web Toolbox</title>
+        <link rel="stylesheet" href="/styles.css"/>
+        <!-- <meta http-equiv="refresh" content="5" > -->
+    </head>
+    <body>
+        <!-- <header>
+            <p><h1>Legacy Web Toolbox - Mail</h1><a href="/">Back to home</a></p>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/notesheading') %>
+        <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
+            <a href="/notes"><img src="/icons/cross.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Cancel</a>
+            &nbsp;&nbsp;
+            <a href="/notes/note/<%= encodeURIComponent(noteName) %>/save" onclick="document.getElementById('note-form').submit(); return false;"><img src="/icons/check.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Save</a>
+        </div>
+        <h2><%= noteName %></h2>
+        <form id="note-form" action="/notes/note/<%= encodeURIComponent(noteName) %>/save" method="post">
+            <textarea name="content" id="contentfield" class="composefield composemessage" style="width: 100%; height: 250px;"><%= content %></textarea>
+        </form>
+    </body>
+</html>
