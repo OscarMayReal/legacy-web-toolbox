@@ -55,6 +55,16 @@ const findArchiveMailbox = (mailboxes: Awaited<ReturnType<typeof client.list>>) 
     mailboxes.find((box) => box.specialUse?.toLowerCase() === "\\archive")
     ?? mailboxes.find((box) => box.path.toLowerCase().split(/[/.]/).at(-1) === "archive");
 
+const getMailFolderPath = (
+    folder: string,
+    mailboxes: Awaited<ReturnType<typeof client.list>>
+) => {
+    if (folder === "inbox") return "INBOX";
+    if (folder === "sent") return mailboxes.find((box) => box.specialUse?.toLowerCase() === "\\sent")?.path ?? "Sent";
+    if (folder === "archive") return findArchiveMailbox(mailboxes)?.path;
+    return undefined;
+};
+
 const app = express();
 const port = 3001;
 
@@ -96,7 +106,7 @@ app.get("/aichat/new", (req, res) => {
 })
 
 app.get("/mail/compose", (req, res) => {
-    res.render("mail/compose")
+    res.render("mail/compose", { to: "", subject: "", content: "" })
 })
 
 app.get("/mail", async (req, res) => {
@@ -285,6 +295,63 @@ app.get("/mail/:folder/:uid/unarchive", async (req, res) => {
         lock.release();
     }
     res.redirect("/mail/archive");
+});
+
+app.post("/mail/:folder/:uid/move", async (req, res) => {
+    const { folder, uid } = req.params;
+    const destination = req.body.destination;
+    if (!["inbox", "sent", "archive"].includes(folder) || !/^\d+$/.test(uid)
+        || !["inbox", "sent", "archive"].includes(destination)) {
+        return res.status(400).send("<h1>Invalid move request</h1>");
+    }
+
+    const mailboxes = await client.list();
+    const sourcePath = getMailFolderPath(folder, mailboxes);
+    const destinationPath = getMailFolderPath(destination, mailboxes);
+    if (!sourcePath || !destinationPath) {
+        return res.status(404).send("<h1>Mail folder not found</h1>");
+    }
+
+    const lock = await client.getMailboxLock(sourcePath);
+    try {
+        await client.messageMove(uid, destinationPath, { uid: true });
+    } finally {
+        lock.release();
+    }
+    res.redirect(`/mail/${destination}`);
+});
+
+app.post("/mail/:folder/:uid/delete", async (req, res) => {
+    const { folder, uid } = req.params;
+    if (!["inbox", "sent", "archive"].includes(folder) || !/^\d+$/.test(uid)) {
+        return res.status(404).send("<h1>404 Not found</h1>");
+    }
+
+    const mailboxes = await client.list();
+    const sourcePath = getMailFolderPath(folder, mailboxes);
+    if (!sourcePath) return res.status(404).send("<h1>Mail folder not found</h1>");
+    const trashMailbox = mailboxes.find((box) => box.specialUse?.toLowerCase() === "\\trash")
+        ?? mailboxes.find((box) => /^(trash|deleted items)$/i.test(box.path.split(/[/.]/).at(-1) ?? ""));
+
+    const lock = await client.getMailboxLock(sourcePath);
+    try {
+        if (trashMailbox && trashMailbox.path !== sourcePath) {
+            await client.messageMove(uid, trashMailbox.path, { uid: true });
+        } else {
+            await client.messageDelete(uid, { uid: true });
+        }
+    } finally {
+        lock.release();
+    }
+    res.redirect(folder === "inbox" ? "/mail" : `/mail/${folder}`);
+});
+
+app.post("/mail/compose", (req, res) => {
+    res.render("mail/compose", {
+        to: req.body.to ?? "",
+        subject: req.body.subject ?? "",
+        content: req.body.content ?? ""
+    });
 });
 
 app.post("/aichat/new", (req, res) => {

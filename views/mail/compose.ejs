@@ -19,15 +19,15 @@
             <table class="composetable">
                 <tr>
                     <td><label for="tofield">To:</label></td>
-                    <td class="composeinputcell"><input name="to" id="tofield" placeholder="To:" class="composefield"></td>
+                    <td class="composeinputcell"><input name="to" id="tofield" placeholder="To:" class="composefield" value="<%= to %>"></td>
                     <td><button type="submit">Send</button></td>
                 </tr>
                 <tr>
                     <td><label for="subjectfield">Subject:</label></td>
-                    <td colspan="2" class="composeinputcell"><input name="subject" id="subjectfield" placeholder="Subject:" class="composefield"></td>
+                    <td colspan="2" class="composeinputcell"><input name="subject" id="subjectfield" placeholder="Subject:" class="composefield" value="<%= subject %>"></td>
                 </tr>
                 <tr>
-                    <td colspan="3" class="composeinputcell"><textarea name="content" id="contentfield" class="composefield composemessage"></textarea></td>
+                    <td colspan="3" class="composeinputcell"><textarea name="content" id="contentfield" class="composefield composemessage"><%= content %></textarea></td>
                 </tr>
             </table>
         </form>

@@ -63,6 +63,39 @@ pre.email-body {
     word-wrap: break-word;
 }
 
+button.text-button {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: #00e;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
+}
+
+button.text-button:visited {
+    color: #551a8b;
+}
+
+button.text-button:hover {
+    color: #f00;
+}
+
+button.text-button:focus-visible {
+    outline: 1px dotted currentColor;
+    outline-offset: 2px;
+}
+
+form.mail-action-form {
+    display: inline;
+    margin: 0;
+}
+
+form.mail-action-form select {
+    max-width: 90px;
+}
+
 
 .alignleft {
     text-align: left;

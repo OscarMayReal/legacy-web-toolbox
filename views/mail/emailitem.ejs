@@ -17,15 +17,41 @@
                         <h2>Actions</h2>
                         <ul>
                             <li><a href="<%= folderId === 'inbox' ? '/mail' : `/mail/${folderId}` %>">Back</a></li>
-                            <li><a>Reply</a></li>
-                            <li><a>Forward</a></li>
-                            <li><a>Move</a></li>
+                            <li>
+                                <form class="mail-action-form" action="/mail/compose" method="post">
+                                    <input type="hidden" name="to" value="<%= mail.from?.[0]?.address ?? '' %>">
+                                    <input type="hidden" name="subject" value="<%= /^(re):/i.test(mail.subject ?? '') ? mail.subject : `Re: ${mail.subject ?? ''}` %>">
+                                    <input type="hidden" name="content" value="<%= `\n\nOn ${message.internalDate ?? ''}, ${mail.from?.[0]?.address ?? 'unknown sender'} wrote:\n${body.split('\n').map(line => `> ${line}`).join('\n')}` %>">
+                                    <button class="text-button" type="submit">Reply</button>
+                                </form>
+                            </li>
+                            <li>
+                                <form class="mail-action-form" action="/mail/compose" method="post">
+                                    <input type="hidden" name="subject" value="<%= /^(fwd?|fw):/i.test(mail.subject ?? '') ? mail.subject : `Fwd: ${mail.subject ?? ''}` %>">
+                                    <input type="hidden" name="content" value="<%= `\n\n---------- Forwarded message ----------\nFrom: ${mail.from?.[0]?.address ?? 'unknown sender'}\nDate: ${message.internalDate ?? ''}\nSubject: ${mail.subject ?? ''}\n\n${body}` %>">
+                                    <button class="text-button" type="submit">Forward</button>
+                                </form>
+                            </li>
+                            <li>
+                                <form class="mail-action-form" action="/mail/<%= folderId %>/<%= message.uid %>/move" method="post">
+                                    <select id="move-destination" name="destination" aria-label="Move to">
+                                        <% if (folderId !== "inbox") { %><option value="inbox">Inbox</option><% } %>
+                                        <% if (folderId !== "sent") { %><option value="sent">Sent</option><% } %>
+                                        <% if (folderId !== "archive") { %><option value="archive">Archive</option><% } %>
+                                    </select>
+                                    <button class="text-button" type="submit">Move</button>
+                                </form>
+                            </li>
                             <% if (folderId !== "archive") { %>
                                 <li><a href="/mail/<%= folderId %>/<%= message.uid %>/archive">Archive</a></li>
                             <% } else { %>
                                 <li><a href="/mail/archive/<%= message.uid %>/unarchive">Unarchive</a></li>
                             <% } %>
-                            <li><a>Delete</a></li>
+                            <li>
+                                <form class="mail-action-form" action="/mail/<%= folderId %>/<%= message.uid %>/delete" method="post">
+                                    <button class="text-button" type="submit">Delete</button>
+                                </form>
+                            </li>
                         </ul>
                     </td>
                     <td class="main">
