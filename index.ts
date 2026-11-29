@@ -7,6 +7,7 @@ import path from "node:path";
 import "dotenv/config"
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
+import wikipedia from "wikipedia"
 
 const createMailClient = () => new ImapFlow({
     host: process.env.MAIL_HOST,
@@ -103,6 +104,13 @@ app.get("/aichat", (req, res) => {
 
 app.get("/aichat/new", (req, res) => {
     res.render("aichat/new")
+})
+
+app.get("/wikipedia", (req, res) => {
+    res.render("wikipedia/index")
+})
+app.get("/wikipedia/search", (req, res) => {
+    res.render("wikipedia/search")
 })
 
 app.get("/mail/compose", (req, res) => {
@@ -386,6 +394,15 @@ app.post("/mail/send", async (req, res) => {
         text: req.body.content
     });
     res.redirect("/mail")
+})
+
+app.get("/wikipedia/searchresults", async(req, res) => {
+    const results = await wikipedia.search(req.query.searchterm)
+    // console.log(results)
+    res.render("wikipedia/searchresults", {
+        searchterm: req.query.searchterm,
+        results
+    })
 })
 
 app.listen(port, () => {

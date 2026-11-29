@@ -1,0 +1,25 @@
+<html>
+    <head>
+        <title>Legacy Web Toolbox</title>
+        <link rel="stylesheet" href="/styles.css"/>
+        <!-- <meta http-equiv="refresh" content="5" > -->
+    </head>
+    <body>
+        <!-- <header>
+            <p><h1>Legacy Web Toolbox - Mail</h1><a href="/">Back to home</a></p>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/wikipediaheading') %>
+        <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
+            <a href="/mail/compose"><img src="/icons/search.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Search</a>
+            &nbsp;&nbsp;
+            <a href="/aichat/new"><img src="/icons/info.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Random page</a>
+        </div>
+        <h2>Search Results - <%= searchterm %></h2>
+        <ul>
+            <% results.results.map(item => { %>
+                <li><a href="/wikipedia/page/<%= item.pageid %>"><%= item.title %></a></li>
+            <% }) %>
+        </ul>
+    </body>
+</html>
