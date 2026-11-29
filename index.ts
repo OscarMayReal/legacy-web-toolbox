@@ -142,6 +142,9 @@ app.get("/notes/new", (req, res) => {
     res.render("notes/new")
 })
 
+app.get("/about", (req, res) => {
+    res.render("about")
+})
 
 app.get("/wikipedia", (req, res) => {
     res.render("wikipedia/index")

@@ -19,5 +19,6 @@
         <form id="note-form" action="/notes/note/<%= encodeURIComponent(noteName) %>/save" method="post">
             <textarea name="content" id="contentfield" class="composefield composemessage" style="width: 100%; height: 250px;"><%= content %></textarea>
         </form>
+        <%- include('/components/footer') %>
     </body>
 </html>
