@@ -3,30 +3,78 @@ import { generateText } from "ai";
 import express from "express";
 import ejs from "ejs";
 import fs from "node:fs"
+import { networkInterfaces } from "node:os";
 import path from "node:path";
 import "dotenv/config"
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
-import wikipedia from "wikipedia"
+// Import the package's CommonJS entry directly. Bun's compiled ESM interop for
+// the package's `import` entry exposes its named exports as the default object,
+// while this CJS entry provides the wiki client (with `.search`, `.page`, etc.).
+import wikipedia from "./node_modules/wikipedia/dist/index.cjs"
 import basicAuth from "express-basic-auth"
+import ftpsrv from "ftp-srv"
+
+// Dynamic lookup prevents Bun's compiler from substituting configuration
+// values into the executable. dotenv/config loads .env when the app starts.
+const getEnv = (name: string) => process.env[name];
+
+// When launched from a desktop file manager, open the server in a terminal so
+// its logs remain visible. The child has a TTY and therefore does not relaunch.
+if (process.platform === "linux" && !process.stdout.isTTY) {
+    const configuredTerminal = getEnv("TERMINAL");
+    const terminals: Array<{ name: string; args: string[] }> = configuredTerminal
+        ? [{ name: configuredTerminal, args: ["-e"] }]
+        : [
+            { name: "x-terminal-emulator", args: ["-e"] },
+            { name: "xterm", args: ["-e"] },
+            { name: "konsole", args: ["-e"] },
+            { name: "xfce4-terminal", args: ["--execute"] },
+            { name: "gnome-terminal", args: ["--"] },
+            { name: "kgx", args: ["--"] },
+            { name: "ptyxis", args: ["--"] },
+            { name: "kitty", args: ["--"] },
+            { name: "alacritty", args: ["-e"] },
+            { name: "foot", args: ["--"] },
+            { name: "wezterm", args: ["start", "--"] }
+        ];
+    const terminal = terminals.find(({ name }) => Bun.which(name));
+    if (!terminal) {
+        console.error("No supported terminal emulator found. Install one or set TERMINAL to its command.");
+        process.exit(1);
+    }
+
+    const terminalPath = Bun.which(terminal.name)!;
+    const terminalProcess = Bun.spawn([
+        terminalPath,
+        ...terminal.args,
+        process.execPath,
+        ...process.argv.slice(1)
+    ], {
+        stdin: "ignore",
+        stdout: "ignore",
+        stderr: "ignore"
+    });
+    process.exit(await terminalProcess.exited);
+}
 
 const createMailClient = () => new ImapFlow({
-    host: process.env.MAIL_HOST,
-    port: parseInt(process.env.MAIL_PORT || "993"),
-    secure: process.env.MAIL_SECURE == "false" ? false : true,
+    host: getEnv("MAIL_HOST"),
+    port: parseInt(getEnv("MAIL_PORT") || "993"),
+    secure: getEnv("MAIL_SECURE") == "false" ? false : true,
     auth: {
-        user: process.env.MAIL_USER,
-        pass: process.env.MAIL_PASS
+        user: getEnv("MAIL_USER"),
+        pass: getEnv("MAIL_PASS")
     }
 });
 
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
+  host: getEnv("SMTP_HOST"),
   port: 587,
   secure: false,
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    user: getEnv("SMTP_USER"),
+    pass: getEnv("SMTP_PASS"),
   },
 });
 
@@ -80,21 +128,94 @@ const getMailFolderPath = (
 const app = express();
 const port = 3001;
 
-const users = {}
+const authenticationRequired = getEnv("AUTH_REQUIRED") === "true";
+const users: Record<string, string> = {};
+if (authenticationRequired && getEnv("AUTH_USER") && getEnv("AUTH_PASS")) {
+    users[getEnv("AUTH_USER")!] = getEnv("AUTH_PASS")!;
+}
 
-users[process.env.AUTH_USER] = process.env.AUTH_PASS
-
-if (process.env.AUTH_REQUIRED == "true") {
-    app.use(basicAuth({users, challenge: true}))
+if (authenticationRequired) {
+    app.use(basicAuth({ users, challenge: true }));
 }
 
 app.set("view engine", "ejs");
-app.set("views", path.resolve("views"));
+// Views and public assets are embedded by `bun run build:exe`. Resolve them
+// relative to the executable so the compiled app does not depend on its cwd.
+const viewsPath = path.join(import.meta.dir, "views");
+const publicPath = path.join(import.meta.dir, "public");
+app.set("views", viewsPath);
 app.engine("ejs", (filePath, options, callback) => {
-    ejs.renderFile(filePath, options, { root: path.resolve("views") }, callback);
+    ejs.renderFile(filePath, options, { root: viewsPath }, callback);
 });
 
-app.use(express.static("public"));
+if (!fs.existsSync("data/stathost/files")) {
+    fs.mkdirSync("data/stathost/files", {
+        recursive: true
+    })
+}
+
+app.use("/host", express.static("data/stathost/files"))
+
+const ftpRoot = path.resolve("data/stathost/files");
+// Ports below 1024 (including FTP's default port 21) require elevated privileges.
+const ftpPort = Number(getEnv("FTP_PORT") || 2121);
+const getDefaultFtpPasvUrl = () => {
+    try {
+        return Object.values(networkInterfaces()).flat()
+            .find((address) => address?.family === "IPv4" && !address.internal)?.address;
+    } catch {
+        // Interface enumeration can be unavailable in restricted environments.
+        return undefined;
+    }
+};
+const ftpPasvUrl = getEnv("FTP_PASV_URL")
+    || getDefaultFtpPasvUrl()
+    || "127.0.0.1";
+const server = new ftpsrv({
+    url: `ftp://${getEnv("FTP_HOST") || "0.0.0.0"}:${ftpPort}`,
+    // FTP clients need a reachable address and open ports for passive transfers.
+    pasv_url: ftpPasvUrl,
+    pasv_min: Number(getEnv("FTP_PASV_MIN") || 50000),
+    pasv_max: Number(getEnv("FTP_PASV_MAX") || 50100),
+    anonymous: !authenticationRequired
+});
+
+server.on("login", ({ username, password }, resolve, reject) => {
+    if (!authenticationRequired && username === "anonymous") {
+        return resolve({ root: ftpRoot });
+    }
+    if (authenticationRequired && getEnv("AUTH_USER") && getEnv("AUTH_PASS")
+        && username === getEnv("AUTH_USER") && password === getEnv("AUTH_PASS")) {
+        return resolve({ root: ftpRoot });
+    }
+    return reject(new Error("Invalid username or password"));
+});
+
+server.listen().then(() => {
+    console.log(`FTP server listening on port ${ftpPort}`);
+}).catch((error) => {
+    console.error("FTP server failed to start:", error);
+});
+
+app.use(async (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+
+    let assetPath: string;
+    try {
+        assetPath = path.resolve(publicPath, `.${decodeURIComponent(req.path)}`);
+    } catch {
+        return res.sendStatus(400);
+    }
+    if (assetPath !== publicPath && !assetPath.startsWith(`${publicPath}${path.sep}`)) return next();
+
+    const asset = Bun.file(assetPath);
+    if (!await asset.exists()) return next();
+
+    res.type(path.extname(assetPath));
+    res.setHeader("Content-Length", asset.size);
+    if (req.method === "HEAD") return res.end();
+    return res.end(await asset.arrayBuffer());
+});
 
 app.use("/mail", async (req, res, next) => {
     try {
@@ -460,7 +581,7 @@ app.post("/aichat/thread/:threadname/submit", async (req, res) => {
 
 app.post("/mail/send", async (req, res) => {
     const info = await transporter.sendMail({
-        from: process.env.SMTP_USER,
+        from: getEnv("SMTP_USER"),
         subject: req.body.subject,
         to: [req.body.to],
         text: req.body.content

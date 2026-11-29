@@ -3,6 +3,9 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "scripts": {
+    "build:exe": "bun --no-env-file build --compile --env=disable --no-compile-autoload-dotenv --asset ./views --asset ./public --outfile ./dist/legacy-web-toolbox ./index.ts"
+  },
   "devDependencies": {
     "@types/bun": "latest",
     "stylelint": "^18.1.0",
@@ -19,6 +22,7 @@
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-basic-auth": "^1.2.1",
+    "ftp-srv": "^4.6.3",
     "imapflow": "^2.12.2",
     "nodemailer": "^10.6.1",
     "wikipedia": "^2.5.0"
