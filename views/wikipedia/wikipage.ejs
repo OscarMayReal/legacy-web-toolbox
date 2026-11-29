@@ -1,0 +1,22 @@
+<html>
+    <head>
+        <title>Legacy Web Toolbox</title>
+        <link rel="stylesheet" href="/styles.css"/>
+        <!-- <meta http-equiv="refresh" content="5" > -->
+    </head>
+    <body>
+        <!-- <header>
+            <p><h1>Legacy Web Toolbox - Mail</h1><a href="/">Back to home</a></p>
+        </header> -->
+        <%- include('/components/header') %>
+        <%- include('/components/wikipediaheading') %>
+        <div style="padding: 4px; margin-top: 1px; background-color: #c4ccd0;">
+            <a href="/wikipedia/page/<%= result.pageid %>/downloadpdf"><img src="/icons/file.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Download PDF</a>
+            <!-- &nbsp;&nbsp;
+            <a href="/aichat/new"><img src="/icons/info.png" style="border-width: 0px; height: 20px; vertical-align: middle;"> Random page</a> -->
+        </div>
+        <h2><%= result.title %></h2>
+        <p>From Wikipedia, the free encyclopedia</p>
+        <%- mobileContent %>
+    </body>
+</html>

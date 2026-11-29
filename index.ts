@@ -8,6 +8,7 @@ import "dotenv/config"
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import wikipedia from "wikipedia"
+import basicAuth from "express-basic-auth"
 
 const createMailClient = () => new ImapFlow({
     host: process.env.MAIL_HOST,
@@ -68,6 +69,14 @@ const getMailFolderPath = (
 
 const app = express();
 const port = 3001;
+
+const users = {}
+
+users[process.env.AUTH_USER] = process.env.AUTH_PASS
+
+if (process.env.AUTH_REQUIRED == "true") {
+    app.use(basicAuth({users, challenge: true}))
+}
 
 app.set("view engine", "ejs");
 app.set("views", path.resolve("views"));
@@ -362,6 +371,11 @@ app.post("/mail/compose", (req, res) => {
     });
 });
 
+app.get("/wikipedia/randompage", async (req, res) => {
+    const randompage = await wikipedia.random()
+    res.redirect("/wikipedia/page/" + randompage.pageid)
+})
+
 app.post("/aichat/new", (req, res) => {
     const newFile = fs.writeFileSync("data/aichat/threads/" + req.body.name.replaceAll(" ", "-") + ".json", JSON.stringify({
         messages: []
@@ -403,6 +417,39 @@ app.get("/wikipedia/searchresults", async(req, res) => {
         searchterm: req.query.searchterm,
         results
     })
+})
+
+app.get("/wikipedia/page/:wikipage", async(req, res) => {
+    const result = await wikipedia.page(req.params.wikipage)
+    const mobileContent = await result.content()
+    console.log(result)
+    res.render("wikipedia/wikipage", {
+        result,
+        mobileContent
+    })
+})
+
+app.get("/wikipedia/page/:wikipage/downloadpdf", async (req, res) => {
+    try {
+        const page = await wikipedia.page(req.params.wikipage)
+        const pdfUrl = await wikipedia.pdf(page.title)
+        const pdfResponse = await fetch(pdfUrl, {
+            headers: { "User-Agent": "LegacyWebToolbox/1.0 (Wikipedia PDF download)" }
+        })
+
+        if (!pdfResponse.ok) {
+            console.error(`Wikipedia PDF request failed: ${pdfResponse.status} ${pdfResponse.statusText}`)
+            return res.status(502).send("Wikipedia could not generate this PDF right now.")
+        }
+
+        const filename = `${page.title.replace(/[\\/:*?"<>|\r\n]/g, "_")}.pdf`
+        res.setHeader("Content-Type", "application/pdf")
+        res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`)
+        return res.send(Buffer.from(await pdfResponse.arrayBuffer()))
+    } catch (error) {
+        console.error("Wikipedia PDF download failed:", error)
+        return res.status(502).send("Wikipedia could not generate this PDF right now.")
+    }
 })
 
 app.listen(port, () => {
